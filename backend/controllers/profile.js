@@ -20,6 +20,12 @@ exports.profile = async (req, res) => {
 
         const UserProfile = await User.findById(userId).populate('additionalDetails');
 
+        if (!UserProfile) {
+            return res.status(404).json(
+                errorFunction(false, "User not found")
+            );
+        }
+
         const userProfileObject = UserProfile.toObject();
 
         const updatedUserProfile = _.omit(userProfileObject, 'password');

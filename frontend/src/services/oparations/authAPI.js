@@ -1,7 +1,7 @@
 import { toast } from "react-hot-toast"
 
 import { setLoading, setToken } from "../../slices/authSlice"
-import { setUser } from "../../slices/profileSlice"
+import { setUser, resetProfileState } from "../../slices/profileSlice"
 import { apiConnector } from "../apiConnector"
 import { endpoints } from "../api"
 import Cookies from 'js-cookie';
@@ -196,6 +196,7 @@ export function logout(navigate) {
     return (dispatch) => {
         dispatch(setToken(null))
         dispatch(setUser(null))
+        dispatch(resetProfileState())
         Cookies.remove('token');
         Cookies.remove('storeToken')
         toast.success("Logged Out")

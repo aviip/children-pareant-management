@@ -49,11 +49,11 @@ exports.signup = async (req, res) => {
     }
 
     // Validate password length
-    if (password.length < 8) {
+    if (password.length < 6) {
       return res
         .status(400)
         .json(
-          errorFunction(false, "Password must be at least 8 characters long.")
+          errorFunction(false, "Password must be at least 6 characters long.")
         );
     }
 
@@ -152,11 +152,16 @@ exports.login = async (req, res) => {
       user.token = token;
       user.password = undefined;
       // Set cookie for token and return success response
+      const isProduction = process.env.NODE_ENV === "production";
       const options = {
         expires: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000),
         httpOnly: true,
-        secure: false,
-        sameSite: "None",
+        // Production:
+        // secure: true,
+        // sameSite: "None",
+        // Local:
+        secure: isProduction,
+        sameSite: isProduction ? "None" : "lax",
       };
 
       res.cookie("token", token, options);

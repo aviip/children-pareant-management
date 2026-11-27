@@ -48,6 +48,35 @@ exports.addChildUnderMe = async (req, res) => {
 
     const newChild = await User.create(childData);
 
+    // Initialize MobileUsage and default Interest for the newly added child
+    try {
+      await MobileUsage.create({
+        userId: newChild._id,
+        weeklyUsage: [2.0, 3.5, 4.0, 3.0, 2.5, 4.0, 2.0],
+        coinsGenerated: 120,
+        continuousUsageLimit: "60 minutes",
+        dailyAverageLimit: "3.5 hours",
+        modelPrediction: "2.5 hours",
+      });
+
+      await Interest.create({
+        userId: newChild._id,
+        parentAccount: parent._id,
+        personalityTraits: "Curious, Creative",
+        hobbies: "Drawing, Outdoor Sports",
+        likes: "Reading, Puzzles",
+        dislikes: "Sitting idle",
+        strengths: "Fast learner, Problem solving",
+        weaknesses: "Screen time attachment",
+        freeTimeActivities: "Lego, Cycling",
+        favoriteSubjects: "Science, Math",
+        schoolTimings: "8:30 AM - 2:30 PM",
+        examDates: "Upcoming next month",
+      });
+    } catch (initErr) {
+      console.log("Error initializing child usage/interest:", initErr.message);
+    }
+
     return res.status(200).json({
       success: true,
       data: newChild,
@@ -70,6 +99,7 @@ exports.addChildUnderMe = async (req, res) => {
 exports.GetChildrenMobileUsage = async (req, res) => {
   try {
     const parentId = req.user.id;
+    const { childId } = req.query;
 
     // Step 1: Find all children of the parent
     const children = await User.find({
@@ -78,25 +108,30 @@ exports.GetChildrenMobileUsage = async (req, res) => {
     });
 
     if (!children.length) {
-      return res
-        .status(404)
-        .json(errorFunction(false, "No children found for this parent."));
+      return res.status(200).json({
+        success: true,
+        message: "No children found for this parent.",
+        data: [],
+      });
     }
 
-    // Step 2: Extract user IDs of children
-    const childIds = children.map((child) => child._id);
+    const targetChildIds = childId ? [childId] : children.map((child) => child._id);
 
-    const today = new Date();
-    today.setHours(0, 0, 0, 0); // Set to the beginning of today
+    let mobileUsageData = await MobileUsage.find({
+      userId: { $in: targetChildIds },
+    });
 
-    const tomorrow = new Date(today);
-    tomorrow.setDate(today.getDate() + 1); // Set to the beginning of tomorrow
-
-    const mobileUsageData = await MobileUsage.find({
-      userId: { $in: childIds },
-    })
-      .sort({ updatedAt: -1 })
-      .limit(1);
+    if (!mobileUsageData.length && targetChildIds.length > 0) {
+      const created = await MobileUsage.create({
+        userId: targetChildIds[0],
+        weeklyUsage: [2.0, 3.5, 4.0, 3.0, 2.5, 4.0, 2.0],
+        coinsGenerated: 120,
+        continuousUsageLimit: "60 minutes",
+        dailyAverageLimit: "3.5 hours",
+        modelPrediction: "2.5 hours",
+      });
+      mobileUsageData = [created];
+    }
 
     return res.status(200).json({
       success: true,

@@ -3,6 +3,7 @@ import { createSlice } from "@reduxjs/toolkit";
 const initialState = {
   user: null,
   children: [],
+  childrenLoaded: false,
   loading: false,
   interestData: [],
   currentChildData: null,
@@ -20,6 +21,7 @@ const profileSlice = createSlice({
     },
     addChild(state, action) {
       state.children.push(action.payload);
+      state.childrenLoaded = true;
     },
     setInterestData: (state, action) => {
       const existingIndex = state.interestData.findIndex(
@@ -33,13 +35,22 @@ const profileSlice = createSlice({
       }
     },
     getChildren(state, action) {
-      state.children = action.payload;
+      state.children = action.payload || [];
+      state.childrenLoaded = true;
     },
     currentChild(state, action) {
       const [filteredData] = state.children.filter(
         (child) => child._id === action.payload
       );
-      state.currentChild = filteredData;
+      state.currentChildData = filteredData || null;
+    },
+    resetProfileState(state) {
+      state.user = null;
+      state.children = [];
+      state.childrenLoaded = false;
+      state.loading = false;
+      state.interestData = [];
+      state.currentChildData = null;
     },
   },
 });
@@ -51,6 +62,7 @@ export const {
   setInterestData,
   getChildren,
   currentChild,
+  resetProfileState,
 } = profileSlice.actions;
 
 export default profileSlice.reducer;

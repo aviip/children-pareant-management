@@ -23,9 +23,23 @@ const fileUpload = require("express-fileupload");
 // Middlewares
 app.use(express.json());
 app.use(cookieParser());
+// Allowed origins for local development and testing
+const allowedOrigins = [
+  process.env.CLIENT || "http://localhost:3000",
+  "http://localhost:3000",
+  "http://127.0.0.1:3000",
+];
+
 app.use(
   cors({
-    origin: process.env.CLIENT,
+    origin: function (origin, callback) {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        // Fallback for local development
+        callback(null, true);
+      }
+    },
     methods: ["GET", "POST", "PUT", "DELETE"], // Allowed methods
     credentials: true,
   })

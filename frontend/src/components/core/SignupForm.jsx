@@ -10,7 +10,7 @@ import { ACCOUNT_TYPE } from "../../utils/constants"
 function SignupForm() {
   const navigate = useNavigate()
   const dispatch = useDispatch()
-  const [accountType, setAccountType] = useState(ACCOUNT_TYPE.DISTRIBUTION_CENTER_MANAGER)
+  const [accountType, setAccountType] = useState(ACCOUNT_TYPE.PARENT)
   const [formData, setFormData] = useState({
     firstName: "",
     lastName: "",
@@ -68,7 +68,7 @@ function SignupForm() {
       confirmPassword: "",
       contactNumber: "",
     })
-    setAccountType(ACCOUNT_TYPE.DISTRIBUTION_CENTER_MANAGER)
+    setAccountType(ACCOUNT_TYPE.PARENT)
   }
 
   return (

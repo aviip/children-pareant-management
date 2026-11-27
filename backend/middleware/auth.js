@@ -9,9 +9,10 @@ exports.auth = async (req, res, next) => {
     // Extracting JWT from request cookies, body or header
 
     const token =
-      req.cookies.token ||
-      req.body.token ||
-      req.header("Authorization").replace("Bearer ", "");
+      req.cookies?.token ||
+      req.body?.token ||
+      (req.header("Authorization") ? req.header("Authorization").replace("Bearer ", "") : null) ||
+      (req.headers?.["authorization"] ? req.headers["authorization"].replace("Bearer ", "") : null);
 
     console.log("this is cookie", req.cookies);
 

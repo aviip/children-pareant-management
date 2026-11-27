@@ -10,7 +10,7 @@ import {
 } from "../../../services/oparations/InterestFormAPI";
 
 export default function ParentProfile() {
-  const { user, children } = useSelector((state) => state.profile);
+  const { user, children = [], childrenLoaded } = useSelector((state) => state.profile);
   const [newChild, setNewChild] = useState({ name: "", age: "" });
   const navigate = useNavigate();
   const dispatch = useDispatch();
@@ -36,10 +36,10 @@ export default function ParentProfile() {
   };
 
   useEffect(() => {
-    if (children?.length === 0) {
+    if (!childrenLoaded) {
       dispatch(getAllChildren());
     }
-  }, []);
+  }, [childrenLoaded, dispatch]);
 
   const viewInterest = (data) => {
     navigate(`/dashboard/interest-form/${data._id}`);
@@ -90,11 +90,10 @@ export default function ParentProfile() {
           </p>
         </div>
         <div className="mt-2 flex flex-wrap gap-2">
-          {children.length > 0 ? (
+          {children && children.length > 0 ? (
             children.map((child, index) => (
-              <div className="flex justify-between item-center w-full">
+              <div key={child._id || index} className="flex justify-between items-center w-full">
                 <div
-                  key={index}
                   className="rounded-md bg-lightblue-500 p-2 px-4 text-sm text-ddblue"
                 >
                   {child.firstName}, Age: {child.age}

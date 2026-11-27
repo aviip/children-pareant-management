@@ -1,53 +1,70 @@
 import React, { useState, useEffect } from "react";
 import { HiSparkles } from "react-icons/hi";
 import ConfirmationModal from "../../Common/ConfirmationModal";
+import { useSelector, useDispatch } from "react-redux";
+import { Link } from "react-router-dom";
+import { getAllChildren } from "../../../services/oparations/InterestFormAPI";
 
 function ActivitiesPage() {
-  const [selectedChild, setSelectedChild] = useState("Aryan");
+  const dispatch = useDispatch();
+  const { children = [], childrenLoaded } = useSelector((state) => state.profile);
+
+  const [selectedChildId, setSelectedChildId] = useState("");
   const [scheduledActivities, setScheduledActivities] = useState([]);
   const [selectedActivities, setSelectedActivities] = useState([]);
-
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [modalData, setModalData] = useState(null);
+
+  useEffect(() => {
+    if (!childrenLoaded) {
+      dispatch(getAllChildren());
+    }
+  }, [childrenLoaded, dispatch]);
+
+  useEffect(() => {
+    if (children.length > 0) {
+      if (!selectedChildId || !children.some((c) => c._id === selectedChildId)) {
+        setSelectedChildId(children[0]._id);
+      }
+    } else {
+      setSelectedChildId("");
+    }
+  }, [children, selectedChildId]);
+
+  const activeChild = children.find((c) => c._id === selectedChildId);
+
+  // Suggested activities dynamically linked to the child
+  const baseActivities = [
+    { id: 1, name: "Reading & Comprehension", description: "Improve vocabulary and reading habit", duration: "1 hr", coins: 15, benefit: "Enhances literacy and focus" },
+    { id: 2, name: "Math & Logic Puzzles", description: "Solve fun brain teasers and math riddles", duration: "1.5 hrs", coins: 20, benefit: "Boosts problem-solving skills" },
+    { id: 3, name: "Art & Craft Workshop", description: "Create DIY crafts and sketching", duration: "2 hrs", coins: 25, benefit: "Enhances creativity and fine motor skills" },
+  ];
+
+  const dailyActivities = [
+    { id: 4, name: "Outdoor Sports & Play", description: "Physical active play and cycling", duration: "1 hr", coins: 15, benefit: "Improves cardiovascular fitness and health" },
+    { id: 5, name: "Science DIY Experiment", description: "Safe at-home fun science experiment", duration: "1.5 hrs", coins: 20, benefit: "Stimulates curiosity and inquiry" },
+    { id: 6, name: "Story Writing & Journaling", description: "Write reflections and creative short stories", duration: "1 hr", coins: 15, benefit: "Fosters self-expression" },
+    { id: 7, name: "Mindfulness & Meditation", description: "Breathing and relaxation session", duration: "30 mins", coins: 10, benefit: "Reduces anxiety and calms mind" },
+  ];
+
+  useEffect(() => {
+    if (activeChild) {
+      setScheduledActivities(baseActivities);
+      setSelectedActivities([]);
+    } else {
+      setScheduledActivities([]);
+    }
+  }, [selectedChildId]);
 
   const openFeedbackModal = (activity) => {
     setModalData({
       text1: `Provide feedback for ${activity.name}`,
-      text2: "Please rate the activity on various parameters.",
+      text2: `Rate ${activeChild?.firstName || "child"}'s engagement, enjoyment and completion.`,
       activityId: activity.id,
     });
     setIsModalOpen(true);
   };
 
-  // Mock database for child activities
-  const childActivities = {
-    Aryan: [
-      { id: 1, name: "Reading", description: "Improve comprehension skills", duration: "1 hr", coins: 10, benefit: "Enhances vocabulary" },
-      { id: 2, name: "Math Puzzles", description: "Solve fun math problems", duration: "1.5 hrs", coins: 15, benefit: "Boosts problem-solving skills" },
-      { id: 3, name: "Art & Craft", description: "Create beautiful crafts", duration: "2 hrs", coins: 20, benefit: "Enhances creativity" },
-    ],
-    Anika: [],
-  };
-
-  const dailyActivities = [
-    { id: 1, name: "Drawing", description: "Sketch and draw", duration: "1 hr", coins: 5, benefit: "Improves creativity" },
-    { id: 2, name: "Exercise", description: "Morning workout", duration: "1 hr", coins: 10, benefit: "Boosts physical health" },
-    { id: 3, name: "Music Practice", description: "Practice musical instrument", duration: "2 hrs", coins: 20, benefit: "Enhances musical skills" },
-    { id: 4, name: "Story Writing", description: "Write a short story", duration: "1 hr", coins: 10, benefit: "Improves writing skills" },
-    { id: 5, name: "Science Experiment", description: "Fun DIY experiment", duration: "2 hrs", coins: 25, benefit: "Enhances scientific thinking" },
-    { id: 6, name: "Language Practice", description: "Learn a new language", duration: "1.5 hrs", coins: 15, benefit: "Improves language skills" },
-    { id: 7, name: "Gardening", description: "Plant and water plants", duration: "1 hr", coins: 10, benefit: "Teaches responsibility" },
-    { id: 8, name: "Meditation", description: "Mindfulness session", duration: "30 mins", coins: 5, benefit: "Reduces stress" },
-    { id: 9, name: "Cooking", description: "Learn to cook a new dish", duration: "2 hrs", coins: 20, benefit: "Builds life skills" },
-  ];
-
-  // Load ongoing activities for the selected child
-  useEffect(() => {
-    setScheduledActivities(childActivities[selectedChild] || []);
-    setSelectedActivities([]);
-  }, [selectedChild]);
-
-  // Handle activity selection
   const handleActivitySelect = (activityId) => {
     if (selectedActivities.includes(activityId)) {
       setSelectedActivities(selectedActivities.filter((id) => id !== activityId));
@@ -56,89 +73,131 @@ function ActivitiesPage() {
     }
   };
 
-  // Save selected activities
   const handleSave = () => {
-    console.log("Selected Activities:", selectedActivities);
-    alert("Selected activities have been saved!");
+    alert(`Selected activities have been scheduled for ${activeChild?.firstName || "your child"}!`);
   };
+
+  if (!childrenLoaded) {
+    return (
+      <div className="w-full h-full p-8 flex items-center justify-center">
+        <p className="text-richblue-600 font-medium">Loading child activities...</p>
+      </div>
+    );
+  }
+
+  if (children.length === 0) {
+    return (
+      <div className="p-8 max-w-4xl mx-auto mt-8 flex flex-col items-center justify-center bg-lightblue-100 rounded-lg shadow-lg">
+        <h2 className="text-2xl font-bold text-richblue-800 mb-2">No Registered Children Found</h2>
+        <p className="text-md text-richblue-600 mb-6 text-center max-w-md">
+          Please add your child in My Profile first to view and schedule customized developmental activities.
+        </p>
+        <Link
+          to="/dashboard/my-profile"
+          className="px-6 py-2.5 bg-blu text-white font-medium rounded-lg hover:bg-blue-400 transition"
+        >
+          Add Child in My Profile
+        </Link>
+      </div>
+    );
+  }
 
   return (
     <div className="p-6 rounded-lg shadow-lg w-full max-w-4xl mx-auto mt-8">
       {/* Heading and Child Selection */}
       <div className="flex items-center justify-between mb-6">
-        <h2 className="text-richblue-900 text-3xl font-bold">Activities for {selectedChild}</h2>
+        <h2 className="text-richblue-900 text-3xl font-bold">
+          Activities for {activeChild?.firstName || "Child"}
+        </h2>
         <select
           className="p-2 rounded-md bg-blu text-white font-medium"
-          value={selectedChild}
-          onChange={(e) => setSelectedChild(e.target.value)}
+          value={selectedChildId}
+          onChange={(e) => setSelectedChildId(e.target.value)}
         >
-          <option value="Aryan">Aryan</option>
-          <option value="Anika">Anika</option>
+          {children.map((child) => (
+            <option key={child._id} value={child._id}>
+              {child.firstName} {child.lastName || ""} (Age: {child.age})
+            </option>
+          ))}
         </select>
       </div>
 
       {/* Ongoing/Scheduled Activities */}
-      <h3 className="text-richblue-900 text-2xl font-semibold mb-4">Ongoing/Scheduled Activities</h3>
+      <h3 className="text-richblue-900 text-2xl font-semibold mb-4">Ongoing / Scheduled Activities</h3>
       <div className="flex flex-col gap-y-4">
         {scheduledActivities.length > 0 ? (
           scheduledActivities.map((activity) => (
-            <div key={activity.id} className="bg-llblue border border-gray-200 shadow-lg rounded-lg p-4 flex justify-evenly">
-              <div className="flex gap-x-1 px-6 w-full">
-                <div className="flex flex-col gap-y-3 justify-center items-start">
+            <div
+              key={activity.id}
+              className="bg-llblue border border-gray-200 shadow-lg rounded-lg p-4 flex justify-between items-center"
+            >
+              <div className="flex flex-col gap-y-2">
                 <h3 className="text-xl font-bold text-richblue-700">{activity.name}</h3>
-                <p className="text-md text-richblue-600"><strong>Description:</strong> {activity.description}</p>
-                <p className="text-md text-richblue-800"><HiSparkles className="inline-block"/> {activity.benefit}</p>
-                </div>
-                <div className="flex flex-col w-full gap-y-3 justify-center items-end">
+                <p className="text-md text-richblue-600">
+                  <strong>Description:</strong> {activity.description}
+                </p>
+                <p className="text-md text-richblue-800">
+                  <HiSparkles className="inline-block mr-1 text-yellow-600" />
+                  {activity.benefit}
+                </p>
+              </div>
+              <div className="flex flex-col items-end gap-y-2">
                 <p className="text-md text-richblue-600"><strong>Duration:</strong> {activity.duration}</p>
-                <p className="text-md text-richblue-600"><strong>Coins:</strong> {activity.coins}</p>
+                <p className="text-md font-semibold text-richblue-700"><strong>Coins:</strong> +{activity.coins}</p>
                 <button
-                className="px-4 py-2 bg-blu text-white font-semibold rounded-lg mt-2"
-                onClick={() => openFeedbackModal(activity)}
-              >
-                Verify and provide feedback
-              </button>
-                </div>
-             </div>
+                  className="px-4 py-2 bg-blu text-white font-semibold rounded-lg hover:bg-blue-400 transition"
+                  onClick={() => openFeedbackModal(activity)}
+                >
+                  Verify & Rate Completion
+                </button>
+              </div>
             </div>
           ))
         ) : (
-          <p className="text-richblue-900">No scheduled activities for {selectedChild}.</p>
+          <p className="text-richblue-600">No ongoing activities scheduled yet.</p>
         )}
       </div>
 
-      {/* Daily Activities Selection Chart */}
-      <h3 className="text-richblue-800 text-2xl font-semibold my-6">Daily Activities Selection Chart</h3>
-      <div className="grid grid-cols-3 gap-4">
+      {/* Recommended Additional Activities */}
+      <h3 className="text-richblue-900 text-2xl font-semibold mt-8 mb-4">Recommended Daily Activities</h3>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         {dailyActivities.map((activity) => (
           <div
             key={activity.id}
-            className={`border rounded-lg shadow-lg p-4 cursor-pointer ${
-              selectedActivities.includes(activity.id) ? "bg-blue-5" : "bg-white"
-            }`}
             onClick={() => handleActivitySelect(activity.id)}
+            className={`cursor-pointer p-4 rounded-lg border transition ${
+              selectedActivities.includes(activity.id)
+                ? "bg-blue-100 border-blu shadow-md"
+                : "bg-white border-gray-200 hover:border-blue-300"
+            }`}
           >
-            <h4 className="text-lg font-semibold mb-2">{activity.name}</h4>
-            <p className="text-sm text-gray-600">{activity.description}</p>
-            <p className="text-sm text-gray-800"><strong>Timing:</strong> {activity.duration}</p>
-            <p className="text-sm text-gray-800"><strong>Coins:</strong> {activity.coins}</p>
-            <div className="text-sm mt-4 p-2 rounded-lg bg-caribbeangreen-50 flex items-center">
-              <HiSparkles className="text-richblue-800 mr-2"/>
-              <p className="font-semibold">{activity.benefit}</p>
+            <div className="flex justify-between items-center mb-2">
+              <h4 className="text-lg font-bold text-richblue-800">{activity.name}</h4>
+              <span className="text-sm font-semibold text-richblue-700">+{activity.coins} coins</span>
             </div>
+            <p className="text-sm text-richblue-600 mb-2">{activity.description}</p>
+            <p className="text-xs text-richblue-500 font-medium">Duration: {activity.duration}</p>
           </div>
         ))}
       </div>
 
-      {/* Save Button */}
-      <button
-        type="button"
-        onClick={handleSave}
-        className="w-42 p-3 bg-richblue-600 text-white font-semibold rounded-md hover:bg-richblue-800 transition duration-300 mt-6"
-      >
-        Save Changes
-      </button>
-      {isModalOpen && <ConfirmationModal modalData={modalData} onClose={() => setIsModalOpen(false)} />}
+      {selectedActivities.length > 0 && (
+        <div className="mt-6 flex justify-end">
+          <button
+            onClick={handleSave}
+            className="px-6 py-2.5 bg-blu text-white font-semibold rounded-lg hover:bg-blue-400 transition"
+          >
+            Save ({selectedActivities.length}) Selected Activities
+          </button>
+        </div>
+      )}
+
+      {isModalOpen && (
+        <ConfirmationModal
+          modalData={modalData}
+          setModalOpen={setIsModalOpen}
+        />
+      )}
     </div>
   );
 }
